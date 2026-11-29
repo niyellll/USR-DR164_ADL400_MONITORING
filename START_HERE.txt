@@ -1,0 +1,25 @@
+GPRO USR-DR164 MONITORING - APLIKASI BARU
+========================================
+
+1. EKSTRAK ZIP ke folder baru. JANGAN timpa proyek lama.
+2. Buka PowerShell di folder GPro_USR_DR164_Standalone.
+3. Jalankan:
+     powershell -NoProfile -ExecutionPolicy Bypass -File .\SETUP_WINDOWS.ps1
+4. Jalankan dashboard:
+     powershell -NoProfile -ExecutionPolicy Bypass -File .\RUN_DASHBOARD.ps1
+5. Buka browser: http://127.0.0.1:8501
+6. Daftarkan gateway USR-DR164 dan meter ADL400 Slave 39.
+7. Lakukan 'Commissioning' READ-ONLY, cocokan kWh dengan layar meter.
+8. Verifikasi meter dan backup database BARU.
+9. Jalankan kolektor:
+     powershell -NoProfile -ExecutionPolicy Bypass -File .\RUN_COLLECTOR.ps1
+
+PENTING:
+- Tidak perlu ESP32/Arduino/MAX485.
+- IP gateway 192.168.1.80 dan port 8899 di dokumentasi hanya CONTOH.
+- Perangkat USR-DR164 fisik belum diuji. Wajib uji setelah datang.
+- SQLite BARU: data\usr_dr164.sqlite3
+- monitoring.db proyek lama TIDAK DISENTUH.
+- Pengkabelan panel harus diverifikasi teknisi.
+
+BUKA README.md untuk instruksi lengkap.
