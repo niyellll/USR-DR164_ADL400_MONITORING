@@ -186,3 +186,39 @@ Backup konsisten tersimpan di folder `data/backups/`. **Jangan hapus folder data
 - Tidak ada fitur remote cloud, multi-user authentication, atau billing komersial final di versi ini. Aplikasi Streamlit dibatasi `127.0.0.1` secara default dan hanya untuk laptop lokal; tidak aman diekspos langsung ke internet.
 - Dukungan 100 tenant membutuhkan pengujian jumlah gateway, stabilitas Wi-Fi, beban polling, jaringan RS485 dan isolasi panel secara bertahap.
 - Tidak ada migrasi histori sistem lama ke sistem baru; ini sengaja agar data historis tidak terkontaminasi.
+
+## Pembaruan tampilan dashboard (November 2026)
+
+- Judul **tab browser** adalah `USR-DR164 | Monitoring Energi`, tanpa GPro.
+- Sidebar kini **gelap, berkontras tinggi**, dengan menu aktif yang jelas.
+- Header ringkas **Monitoring Energi Tenant**, panel metrik senada, layout responsif.
+- Folder `.streamlit/config.toml` menyetel tema dark konsisten.
+- Repository GitHub disusun ulang dengan folder `gpro_dr164/` dan `tests/`;
+  ini diperlukan agar `python -m gpro_dr164` dan setup dari `git clone`
+  bekerja (unggahan awal sempat meletakkan modul di root).
+
+### Memasang pembaruan UI pada aplikasi lokal yang sudah memiliki database
+
+**Jangan menimpa atau menghapus folder `data` yang lama.** Jalankan setelah
+menghentikan server dashboard dengan Ctrl+C. Dari PowerShell:
+
+```powershell
+git clone https://github.com/niyellll/USR-DR164_ADL400_MONITORING.git D:\USR_DR164_UI_Update
+$source = 'D:\USR_DR164_UI_Update'
+$target = 'D:\GPro_USR_DR164\GPro_USR_DR164_Standalone'
+Copy-Item "$source\app.py" "$target\app.py" -Force
+Copy-Item "$source\ui_theme.py" "$target\ui_theme.py" -Force
+New-Item -ItemType Directory -Force "$target\.streamlit" | Out-Null
+Copy-Item "$source\.streamlit\config.toml" "$target\.streamlit\config.toml" -Force
+Set-Location -LiteralPath $target
+powershell -NoProfile -ExecutionPolicy Bypass -File .\RUN_DASHBOARD.ps1
+```
+
+Perintah ini menyalin **hanya 3 berkas tampilan**, tidak menyentuh
+`data/usr_dr164.sqlite3` maupun perangkat/tenant. Jika dashboard masih
+terbuka di browser setelah restart, tekan `Ctrl+Shift+R` untuk refresh penuh.
+
+Setelah mengunduh repo baru ke folder terpisah, jalankan
+`SETUP_WINDOWS.ps1` hanya di folder baru tersebut. Folder data dari aplikasi
+lama **tidak otomatis ikut**; jangan gunakan versi clone baru untuk membaca
+riwayat sebelumnya tanpa merencanakan migrasi.
