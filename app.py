@@ -8,14 +8,10 @@ import streamlit as st
 from gpro_dr164 import storage
 from gpro_dr164.protocol import ModbusTCP
 from gpro_dr164.registers import PROFILES, read_profile
+from ui_theme import apply_theme, render_header, render_sidebar_brand
 
-st.set_page_config(page_title="GPro | USR-DR164 Monitoring", page_icon="⚡", layout="wide")
-st.markdown("""<style>
-.block-container {padding-top: 1.6rem;max-width: 1320px}
-[data-testid='stMetric'] {background: #f5f8fa;border:1px solid #dfe7ed;padding:16px;border-radius:12px}
-[data-testid='stSidebar'] {background:#f3f6f9}
-section.main h1,section.main h2,section.main h3 {color:#15334a}
-</style>""", unsafe_allow_html=True)
+st.set_page_config(page_title="USR-DR164 | Monitoring Energi", page_icon="⚡", layout="wide", initial_sidebar_state="expanded")
+apply_theme()
 
 try:
     storage.initialize()  # Creates ONLY data/usr_dr164.sqlite3, with an ownership signature.
@@ -63,14 +59,19 @@ def preview(host, port, slave, model, level="energy"):
     with ModbusTCP(host, int(port), timeout=4) as client:
         return read_profile(client, int(slave), model, level)
 
-st.title("GPro · Wireless Energy Monitoring")
-st.caption("Khusus USR-DR164 + Acrel | Modbus TCP → RTU | Pembacaan REAL saja | Database baru terisolasi")
-
-page = st.sidebar.radio("Navigasi", ["Ringkasan", "Riwayat & Grafik", "Gateway & Tenant", "Commissioning", "Panduan Operasional"])
+render_header()
+render_sidebar_brand()
+page = st.sidebar.radio(
+    "Navigasi",
+    ["Ringkasan", "Riwayat & Grafik", "Gateway & Tenant", "Commissioning", "Panduan Operasional"],
+)
 st.sidebar.divider()
-st.sidebar.caption("Sumber: USR-DR164 (bukan ESP32)")
-st.sidebar.code(str(storage.db_path()), language="text")
-st.sidebar.warning("Nilai tagihan merupakan estimasi dari pembacaan yang tersedia; bukan dasar billing resmi tanpa verifikasi.")
+st.sidebar.caption("SUMBER DATA · USR-DR164")
+with st.sidebar.expander("Lokasi database", expanded=False):
+    st.code(str(storage.db_path()), language="text")
+st.sidebar.warning(
+    "Estimasi biaya belum dapat digunakan sebagai tagihan resmi sebelum verifikasi meter dan tarif."
+)
 
 meters = storage.meters()
 all_readings = storage.list_readings(limit=50000)
@@ -81,7 +82,8 @@ last_map = {key: sorted(val, key=lambda x: x["ts_utc"])[-1] for key, val in per_
 events = {e["meter_id"]: e for e in storage.latest_events()}
 
 if page == "Ringkasan":
-    st.subheader("Status sistem saat ini")
+    st.subheader("Ringkasan Sistem")
+    st.markdown('<p class="section-intro">Pantau status gateway, tenant, dan pembacaan energi terbaru dalam satu tampilan.</p>', unsafe_allow_html=True)
     active = [m for m in meters if m["active"]]
     verified = [m for m in active if m["verified_at"]]
     online = [m for m in active if state_of(m, last_map.get(m["id"]), events) == "Online"]
@@ -110,7 +112,8 @@ if page == "Ringkasan":
         st.caption("Konsumsi harian dihitung hanya dari selisih bacaan pertama dan terakhir hari ini (WIB). Tanpa bacaan di awal hari, angka bukan total penggunaan penuh satu hari.")
 
 elif page == "Gateway & Tenant":
-    st.subheader("Konfigurasi perangkat")
+    st.subheader("Gateway & Tenant")
+    st.markdown('<p class="section-intro">Kelola perangkat RS485 Wi-Fi dan identitas meter. Perubahan IP gateway tidak menghapus histori.</p>', unsafe_allow_html=True)
     col_gw, col_meter = st.columns(2)
     with col_gw:
         with st.form("add_gateway"):
@@ -170,7 +173,8 @@ elif page == "Gateway & Tenant":
         st.caption("Belum ada meter yang terdaftar.")
 
 elif page == "Commissioning":
-    st.subheader("Uji register · read-only")
+    st.subheader("Commissioning Meter")
+    st.markdown('<p class="section-intro">Verifikasi pembacaan kWh terhadap layar meter sebelum mengaktifkan kolektor.</p>', unsafe_allow_html=True)
     st.warning("Probe tidak menyimpan pembacaan ke SQLite. Nilai harus dibandingkan dengan LCD meter fisik sebelum ditandai terverifikasi.")
     if not meters:
         st.info("Tambahkan gateway dan meter terlebih dahulu.")
@@ -212,7 +216,8 @@ elif page == "Commissioning":
                     st.error(f"Gagal verifikasi: {exc}")
 
 elif page == "Riwayat & Grafik":
-    st.subheader("Riwayat kWh asli dari USR-DR164")
+    st.subheader("Riwayat & Grafik")
+    st.markdown('<p class="section-intro">Data tersimpan hanya berasal dari meter yang sudah diverifikasi.</p>', unsafe_allow_html=True)
     if not meters:
         st.info("Belum ada meter.")
     else:
@@ -240,7 +245,8 @@ elif page == "Riwayat & Grafik":
             st.download_button("Unduh CSV hasil asli", df[columns].to_csv(index=False).encode("utf-8-sig"), file_name=f"USR_DR164_meter_{m['id']}.csv", mime="text/csv")
 
 else:
-    st.subheader("Langkah operasional Windows")
+    st.subheader("Panduan Operasional")
+    st.markdown('<p class="section-intro">Urutan konfigurasi dan pengujian gateway USR-DR164.</p>', unsafe_allow_html=True)
     st.markdown("""**1. Atur gateway fisik:** Wi-Fi STA, **Socket A TCP Server**, `ModBUS Enabled = Protocol Conversion`, serial `9600 / 8N1` dan ID meter `39`. IP dan port harus sesuai konfigurasi sebenarnya. Tidak perlu ESP32 atau MAX485.
 
 **2. Daftarkan gateway dan meter** melalui tab *Gateway & Tenant*.
